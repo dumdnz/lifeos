@@ -25,6 +25,7 @@ export default async function SettingsPage({searchParams}:Props){
     </form>
     <section className="mt-8 max-w-xl rounded-xl border border-zinc-800 p-6">
       <h2 className="text-sm font-medium">Notificações</h2>
+      {/* TODO: [fase 7] Implement per-user notification preferences after the notification delivery service exists. */}
       <p className="mt-2 text-sm leading-6 text-zinc-400">A configuração e a entrega de notificações serão implementadas na Fase 7. Nenhuma preferência de notificação é apresentada como funcional antes dessa integração.</p>
     </section>
   </section></AppShell>;
