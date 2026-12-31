@@ -1,0 +1,81 @@
+"use server";
+
+import { z } from "zod";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+const credentialsSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(8)
+});
+
+const signupSchema = credentialsSchema.extend({
+  fullName: z.string().trim().min(1).max(120)
+});
+
+export async function signInAction(formData: FormData) {
+  const parsed = credentialsSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password")
+  });
+  if (!parsed.success) redirect("/login?error=invalid");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error) redirect("/login?error=credentials");
+
+  const next = formData.get("next");
+  const destination = typeof next === "string" && next.startsWith("/") && !next.startsWith("//")
+    ? next
+    : "/dashboard";
+  redirect(destination);
+}
+
+export async function signUpAction(formData: FormData) {
+  const parsed = signupSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+    fullName: formData.get("fullName")
+  });
+  if (!parsed.success) redirect("/signup?error=invalid");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: { data: { full_name: parsed.data.fullName }, emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback` }
+  });
+  if (error) redirect("/signup?error=signup");
+  redirect("/login?registered=1");
+}
+
+export async function signOutAction() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/login");
+}
+
+export async function requestPasswordResetAction(formData: FormData) {
+  const email = z.string().email().safeParse(formData.get("email"));
+  if (!email.success) redirect("/forgot-password?error=invalid");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/reset-password`
+  });
+  if (error) redirect("/forgot-password?error=request");
+  redirect("/forgot-password?sent=1");
+}
+
+export async function updatePasswordAction(formData: FormData) {
+  const password = z.string().min(8).safeParse(formData.get("password"));
+  if (!password.success) redirect("/reset-password?error=invalid");
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { error } = await supabase.auth.updateUser({ password: password.data });
+  if (error) redirect("/reset-password?error=update");
+  redirect("/dashboard");
+}
