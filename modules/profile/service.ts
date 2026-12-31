@@ -1,13 +1,14 @@
 import {createClient} from "@/lib/supabase/server";
 import {onboardingSchema,profileUpdateSchema,type OnboardingInput,type ProfileUpdateInput} from "@/modules/profile/schema";
 import type {Profile} from "@/modules/profile/types";
+import type {Json} from "@/types/database";
 export const profileService={
   async getCurrent():Promise<Profile|null>{
     const supabase=await createClient();const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError||!user)return null;
     const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
     if(error)throw new Error("Não foi possível carregar o perfil.");
-    return data;
+    return data as unknown as Profile|null;
   },
   async getAvatarSignedUrl(path:string|null):Promise<string|null>{
     if(!path)return null;
@@ -23,11 +24,11 @@ export const profileService={
     const updateData={
       full_name:parsed.fullName,locale:parsed.locale,timezone:parsed.timezone,
       preferred_currency:parsed.preferredCurrency,
-      ...(parsed.preferences===undefined?{}:{preferences:parsed.preferences})
+      ...(parsed.preferences===undefined?{}:{preferences:parsed.preferences as Json})
     };
     const {data,error}=await supabase.from("profiles").update(updateData).eq("id",user.id).select("*").single();
     if(error)throw new Error("Não foi possível atualizar o perfil.");
-    return data;
+    return data as unknown as Profile;
   },
   async updateAvatar(file:File):Promise<void>{
     const supabase=await createClient();const {data:{user},error:userError}=await supabase.auth.getUser();
