@@ -1,4 +1,5 @@
 import type {Metadata,Viewport} from "next";
+import {GeistSans} from "geist/font/sans";
 import {ServiceWorkerRegister} from "@/components/pwa/service-worker-register";
 import "./globals.css";
 export const metadata:Metadata={
@@ -8,5 +9,5 @@ export const metadata:Metadata={
 };
 export const viewport:Viewport={themeColor:"#09090b",width:"device-width",initialScale:1};
 export default function RootLayout({children}:{children:React.ReactNode}){
-  return <html lang="pt-BR"><body>{children}<ServiceWorkerRegister/></body></html>;
+  return <html lang="pt-BR"><body className={GeistSans.className}>{children}<ServiceWorkerRegister/></body></html>;
 }
