@@ -3,10 +3,9 @@ import {z} from "zod";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {profileService} from "@/modules/profile/service";
-
+import {accentColorSchema} from "@/modules/profile/schema";
 const credentialsSchema=z.object({email:z.string().trim().email(),password:z.string().min(8)});
 const signupSchema=credentialsSchema.extend({fullName:z.string().trim().min(1).max(120)});
-
 export async function signInAction(formData:FormData){
   const parsed=credentialsSchema.safeParse({email:formData.get("email"),password:formData.get("password")});
   if(!parsed.success)redirect("/login?error=invalid");
@@ -49,13 +48,16 @@ export async function updatePasswordAction(formData:FormData){
 export async function updateProfileAction(formData:FormData){
   const parsed=z.object({
     fullName:z.string().trim().min(1).max(120),locale:z.enum(["pt-BR","en-US","es-ES"]),
-    timezone:z.string().trim().min(1).max(80),preferredCurrency:z.enum(["BRL","USD","EUR","PEN"])
+    timezone:z.string().trim().min(1).max(80),preferredCurrency:z.enum(["BRL","USD","EUR","PEN"]),
+    accentColor:accentColorSchema
   }).safeParse({
-    fullName:formData.get("fullName"),locale:formData.get("locale"),
-    timezone:formData.get("timezone"),preferredCurrency:formData.get("preferredCurrency")
+    fullName:formData.get("fullName"),locale:formData.get("locale"),timezone:formData.get("timezone"),
+    preferredCurrency:formData.get("preferredCurrency"),accentColor:formData.get("accentColor")
   });
   if(!parsed.success)redirect("/settings?error=invalid");
-  try{await profileService.update({...parsed.data,preferences:{}});}
-  catch{redirect("/settings?error=save");}
+  try{
+    const current=await profileService.getCurrent();
+    await profileService.update({...parsed.data,preferences:{...(current?.preferences??{}),accentColor:parsed.data.accentColor}});
+  }catch{redirect("/settings?error=save");}
   redirect("/settings?saved=1");
 }
