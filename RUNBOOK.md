@@ -4,7 +4,7 @@
 
 - Node.js 20.9+
 - npm
-- Supabase project and Supabase CLI for database tests/migrations
+- Supabase CLI for local database and RLS tests
 
 ## Local setup
 
@@ -15,7 +15,7 @@
 
 ## Supabase
 
-Apply `supabase/migrations/0001_initial_schema.sql` to the project. Configure the Auth redirect allow-list to include `/auth/callback` on the local and production origins.
+Run `supabase start` to start the local stack. Apply `supabase/migrations/0001_initial_schema.sql` with `supabase db reset`. Configure the Auth redirect allow-list to include `/auth/callback` on local and production origins.
 
 ## Validation
 

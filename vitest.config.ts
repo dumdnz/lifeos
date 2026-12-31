@@ -1,13 +1,7 @@
-import { defineConfig } from "vitest/config";
-import path from "node:path";
-
+import {defineConfig} from "vitest/config";
+import {fileURLToPath} from "node:url";
+const root=fileURLToPath(new URL(".",import.meta.url));
 export default defineConfig({
-  test: {
-    environment: "jsdom",
-    globals: true,
-    include: ["**/*.test.{ts,tsx}"]
-  },
-  resolve: {
-    alias: { "@": path.resolve(__dirname, ".") }
-  }
+  test:{environment:"jsdom",globals:true,include:["**/*.test.{ts,tsx}"]},
+  resolve:{alias:{"@":root}}
 });
