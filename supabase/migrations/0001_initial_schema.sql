@@ -11,6 +11,7 @@ create table if not exists public.profiles (
 );
 create index if not exists profiles_updated_at_idx on public.profiles(updated_at desc);
 alter table public.profiles enable row level security;
+grant select,insert,update on public.profiles to authenticated;
 create policy "profiles_select_own" on public.profiles for select to authenticated using(auth.uid()=id);
 create policy "profiles_insert_own" on public.profiles for insert to authenticated with check(auth.uid()=id);
 create policy "profiles_update_own" on public.profiles for update to authenticated using(auth.uid()=id) with check(auth.uid()=id);
@@ -31,7 +32,6 @@ create trigger profiles_set_updated_at before update on public.profiles for each
 insert into storage.buckets(id,name,public)
 values('avatars','avatars',false)
 on conflict(id) do nothing;
-
 create policy "avatar_select_own" on storage.objects for select to authenticated
 using(bucket_id='avatars' and (storage.foldername(name))[1]=auth.uid()::text);
 create policy "avatar_insert_own" on storage.objects for insert to authenticated
