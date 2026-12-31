@@ -11,3 +11,12 @@ export async function completeOnboardingAction(formData:FormData){
   try{await profileService.completeOnboarding(parsed.data);}catch{redirect("/onboarding?error=save");}
   redirect("/dashboard");
 }
+const avatarSchema=z.custom<File>((value):value is File=>
+  value instanceof File&&value.size>0&&value.size<=3*1024*1024&&["image/jpeg","image/png","image/webp"].includes(value.type)
+);
+export async function updateAvatarAction(formData:FormData){
+  const parsed=avatarSchema.safeParse(formData.get("avatar"));
+  if(!parsed.success)redirect("/profile?error=avatar");
+  try{await profileService.updateAvatar(parsed.data);}catch{redirect("/profile?error=upload");}
+  redirect("/profile?saved=1");
+}

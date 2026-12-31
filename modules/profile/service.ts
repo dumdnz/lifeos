@@ -7,18 +7,42 @@ export const profileService={
     if(userError||!user)return null;
     const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
     if(error)throw new Error("Não foi possível carregar o perfil.");
-    return data as Profile|null;
+    return data;
+  },
+  async getAvatarSignedUrl(path:string|null):Promise<string|null>{
+    if(!path)return null;
+    const supabase=await createClient();
+    const {data,error}=await supabase.storage.from("avatars").createSignedUrl(path,3600);
+    if(error)throw new Error("Não foi possível carregar a foto do perfil.");
+    return data.signedUrl;
   },
   async update(input:ProfileUpdateInput):Promise<Profile>{
     const parsed=profileUpdateSchema.parse(input);const supabase=await createClient();
     const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError||!user)throw new Error("Sessão inválida.");
-    const {data,error}=await supabase.from("profiles").update({
+    const updateData={
       full_name:parsed.fullName,locale:parsed.locale,timezone:parsed.timezone,
-      preferred_currency:parsed.preferredCurrency,preferences:parsed.preferences
-    }).eq("id",user.id).select("*").single();
+      preferred_currency:parsed.preferredCurrency,
+      ...(parsed.preferences===undefined?{}:{preferences:parsed.preferences})
+    };
+    const {data,error}=await supabase.from("profiles").update(updateData).eq("id",user.id).select("*").single();
     if(error)throw new Error("Não foi possível atualizar o perfil.");
-    return data as Profile;
+    return data;
+  },
+  async updateAvatar(file:File):Promise<void>{
+    const supabase=await createClient();const {data:{user},error:userError}=await supabase.auth.getUser();
+    if(userError||!user)throw new Error("Sessão inválida.");
+    const extension=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+    const path=`${user.id}/${crypto.randomUUID()}.${extension}`;
+    const {error:uploadError}=await supabase.storage.from("avatars").upload(path,file,{
+      contentType:file.type,upsert:false,cacheControl:"3600"
+    });
+    if(uploadError)throw new Error("Não foi possível enviar a foto.");
+    const {error:updateError}=await supabase.from("profiles").update({avatar_url:path}).eq("id",user.id);
+    if(updateError){
+      await supabase.storage.from("avatars").remove([path]);
+      throw new Error("Não foi possível salvar a foto no perfil.");
+    }
   },
   async completeOnboarding(input:OnboardingInput):Promise<void>{
     const parsed=onboardingSchema.parse(input);const supabase=await createClient();
