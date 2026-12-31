@@ -8,7 +8,14 @@ export const profileService={
     if(userError||!user)return null;
     const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
     if(error)throw new Error("Não foi possível carregar o perfil.");
-    return data as unknown as Profile|null;
+    if(data)return data as unknown as Profile;
+    const metadataName=user.user_metadata?.full_name;
+    const fullName=typeof metadataName==="string"?metadataName.trim().slice(0,120):null;
+    const {data:created,error:createError}=await supabase.from("profiles").upsert({
+      id:user.id,full_name:fullName
+    }).select("*").single();
+    if(createError)throw new Error("Não foi possível inicializar o perfil.");
+    return created as unknown as Profile;
   },
   async getAvatarSignedUrl(path:string|null):Promise<string|null>{
     if(!path)return null;
